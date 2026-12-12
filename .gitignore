@@ -1,5 +1,7 @@
-njust-cli
-njust-cli.exe
+# 构建产物
+/njust-cli
+/njust-cli.exe
+# 本地测试/联调目录
 .tmp-home/
 .live-home/
 .tui-home/
