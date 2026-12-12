@@ -68,7 +68,7 @@ njust-cli outline 11123301 --source official
 ## 6. 研究生账号
 
 ```bash
-njust-cli login --student-id 126104022977
+njust-cli login --student-id 126104000000
 njust-cli sync
 njust-cli schedule --week 4
 njust-cli score
