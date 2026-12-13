@@ -1,3 +1,4 @@
+*.exe~
 # 构建产物
 /njust-cli
 /njust-cli.exe

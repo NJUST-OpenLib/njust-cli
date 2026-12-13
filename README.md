@@ -27,9 +27,12 @@ GOOS=linux GOARCH=amd64 go build -o njust-cli .
 
 ## 快速开始
 
+在终端里直接运行 `njust-cli`（不带子命令）会进入全屏 TUI；脚本/管道环境仍输出帮助。
+
 ```bash
 # 0. 打开全屏交互界面（推荐新用户）
-njust-cli tui
+njust-cli            # 无参数默认进 TUI
+njust-cli tui        # 等价写法
 
 # 1. 登录教务（密码隐藏输入，不会写进 shell 历史）
 njust-cli login
@@ -56,7 +59,12 @@ njust-cli schedule ics --out 课表.ics  # 导入时保存过开学日则无需�
 
 ## 全屏交互界面（TUI）
 
-`njust-cli tui`（别名 `ui` / `guide`）打开全屏仪表盘。启动先显示欢迎页（含「校史上的今天」），任意键进入；`w` 随时打开欢迎页/刷新校史，`--no-welcome` 跳过：
+`njust-cli` / `njust-cli tui`（别名 `ui` / `guide`）打开全屏仪表盘。界面包含：
+
+- ASCII「NJUST」字符画欢迎页 + 「校史上的今天」卡片
+- 圆角边框内容面板、页签、状态栏（滚动位置/百分比）
+- 帮助浮层 `?`；`g`/`G` 或 `Home`/`End` 跳顶/底；鼠标滚轮滚动
+- 启动先显示欢迎页，任意键进入；`w` 随时打开欢迎页/刷新校史；`--no-welcome` 跳过；`--dump --welcome` 可无 TTY 预览欢迎页：
 
 - `tab` / `shift+tab` 或 `1`-`8`：课表 / 课程 / 成绩 / 考试 / 报告 / 查询 / 生活 / 帮助
 - `j`/`k` 或 `↑`/`↓`：滚动；`PgUp`/`PgDn`：翻页

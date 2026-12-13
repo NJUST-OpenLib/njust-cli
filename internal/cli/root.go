@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 
 	"njust-cli/internal/model"
 	"njust-cli/internal/out"
@@ -72,6 +73,10 @@ func newRootCmd() *cobra.Command {
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// 直接运行 `njust-cli`：交互终端默认进 TUI；脚本/管道环境仍输出帮助。
+			if len(args) == 0 && !out.JSONMode && term.IsTerminal(int(os.Stdout.Fd())) {
+				return runInteractiveTUI(0, "", "", true)
+			}
 			return runHome(cmd)
 		},
 	}

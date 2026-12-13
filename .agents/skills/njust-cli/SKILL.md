@@ -41,7 +41,7 @@ njust-cli report --json                 # 学期报告
 - 历史学期或本地无校历时，`schedule` / `schedule ics` 需要 `--start-date YYYY-MM-DD`（第 1 周周一）。
 - `schedule import <xls|html>` 可离线导入；带 `--start-date` 会一并保存开学日，之后 ICS 不用重复传。
 - 研究生账号：`login` 自动识别；`sync` 走 yjs 门户同步课表/成绩；研究生暂无考试/教师/教室查询。
-- 需要人看全屏界面时用 `njust-cli tui`；Agent/无 TTY 环境用 `njust-cli tui --dump --page week|scores|query|life|...` 输出一帧纯文本。
+- 在交互终端里直接运行 `njust-cli`（无参数）默认进入全屏 TUI；Agent/无 TTY 环境不要启动交互界面，用 `njust-cli tui --dump --page week|scores|query|life|...` 输出一帧纯文本。TUI 支持 `?` 帮助浮层、`g/G` 跳顶/底、鼠标滚轮、`w` 欢迎页/校史、`--no-welcome` 跳过欢迎页、`--dump --welcome` 预览欢迎页。
 
 ## 任务入口
 

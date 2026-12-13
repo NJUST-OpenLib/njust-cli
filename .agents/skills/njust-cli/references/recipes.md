@@ -133,12 +133,14 @@ njust-cli share snapshot free 'NJSC1:...' 'NJSC1:...' --week 8
 ## 11. TUI（人看）
 
 ```bash
+njust-cli                         # 无参数在交互终端默认进 TUI
 njust-cli tui
 njust-cli tui --no-welcome
 njust-cli tui --dump --page scores --width 120 --height 30
+njust-cli tui --dump --welcome --width 100 --height 28   # 预览欢迎页/校史卡片
 ```
 
-Agent/CI 无 TTY：只用 `--dump`，不要启动交互界面。页面：`week/courses/scores/exams/report/query/life/help`。
+Agent/CI 无 TTY：只用 `--dump`，不要启动交互界面。页面：`week/courses/scores/exams/report/query/life/help`。交互键：`?` 帮助浮层、`g/G` 跳顶/底、鼠标滚轮滚动、`w` 欢迎页。
 
 ## 12. 网络/WebVPN 自检
 

@@ -83,6 +83,7 @@ type Model struct {
 
 	// 欢迎页（校史）。
 	welcome        bool
+	helpOverlay    bool
 	historyEvents  []history.Event
 	historyLoading bool
 	historyErr     string
@@ -248,6 +249,25 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case historyMsg:
 		return m.handleHistory(msg)
 
+	case tea.MouseMsg:
+		if m.welcome {
+			if msg.Action == tea.MouseActionPress {
+				m.welcome = false
+				m.offset = 0
+			}
+			return m, nil
+		}
+		if m.helpOverlay || m.login != nil || m.pendingSingle != "" || m.prompt != nil {
+			return m, nil
+		}
+		switch msg.Button {
+		case tea.MouseButtonWheelUp:
+			m.scrollBy(-3)
+		case tea.MouseButtonWheelDown:
+			m.scrollBy(3)
+		}
+		return m, nil
+
 	case tea.KeyMsg:
 		if m.welcome {
 			return m.updateWelcome(msg)
@@ -287,16 +307,31 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.helpOverlay {
+		switch strings.ToLower(msg.String()) {
+		case "q", "ctrl+c":
+			return m, tea.Quit
+		case "?", "esc":
+			m.helpOverlay = false
+		}
+		return m, nil
+	}
 	switch msg.String() {
 	case "w":
 		return m.openWelcome()
 	case "q", "ctrl+c":
 		return m, tea.Quit
-	case "tab":
+	case "tab", "right":
 		m.page = (m.page + 1) % pageCount
 		m.offset = 0
 		return m, nil
-	case "shift+tab":
+	case "esc":
+		if m.page != PageWeek {
+			m.page = PageWeek
+			m.offset = 0
+		}
+		return m, nil
+	case "shift+tab", "left":
 		m.page = (m.page + pageCount - 1) % pageCount
 		m.offset = 0
 		return m, nil
@@ -319,9 +354,15 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "v":
 		return m.cycleTerm()
 	case "?":
-		m.page = PageHelp
+		m.helpOverlay = true
 		m.offset = 0
 		return m, nil
+	case "g":
+		m.offset = 0
+	case "G":
+		m.clampOffset()
+		lines := m.pageLines()
+		m.offset = maxInt(0, len(lines)-m.contentHeight())
 	case "up", "k":
 		m.scrollBy(-1)
 	case "down", "j":
@@ -365,6 +406,13 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m *Model) scrollBy(delta int) {
 	m.offset += delta
 	m.clampOffset()
+}
+
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
 }
 
 func maxInt(a, b int) int {

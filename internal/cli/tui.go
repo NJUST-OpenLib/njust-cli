@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"context"
 	"fmt"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
@@ -24,6 +26,7 @@ func newTUICmd() *cobra.Command {
 	cmd.Flags().String("start-date", "", "第 1 周周一（YYYY-MM-DD）")
 	cmd.Flags().Bool("dump", false, "只输出一帧纯文本界面后退出（用于脚本/测试）")
 	cmd.Flags().Bool("no-welcome", false, "启动时直接进入课表，不显示欢迎/校史页")
+	cmd.Flags().Bool("welcome", false, "--dump 时输出欢迎页（预览校史卡片）")
 	cmd.Flags().String("page", "week", "dump 时的页面：week/courses/scores/exams/report/help")
 	cmd.Flags().Int("width", 120, "dump 宽度")
 	cmd.Flags().Int("height", 34, "dump 高度")
@@ -36,6 +39,7 @@ func runTUI(cmd *cobra.Command, args []string) error {
 	startDate, _ := cmd.Flags().GetString("start-date")
 	dump, _ := cmd.Flags().GetBool("dump")
 	noWelcome, _ := cmd.Flags().GetBool("no-welcome")
+	forceWelcome, _ := cmd.Flags().GetBool("welcome")
 	pageName, _ := cmd.Flags().GetString("page")
 	width, _ := cmd.Flags().GetInt("width")
 	height, _ := cmd.Flags().GetInt("height")
@@ -46,16 +50,38 @@ func runTUI(cmd *cobra.Command, args []string) error {
 		Week:      weekNo,
 		Term:      term,
 		StartDate: startDate,
-		Welcome:   !dump && !noWelcome,
+		Welcome:   forceWelcome || (!dump && !noWelcome),
 	})
 	if dump {
-		if !model.SetPage(pageName) {
+		if forceWelcome {
+			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			model.LoadHistory(ctx)
+			cancel()
+		}
+		if !forceWelcome && !model.SetPage(pageName) {
 			return out.Usage("未知页面：%s（可选 week/courses/scores/exams/report/query/life/help）", pageName)
 		}
 		fmt.Fprint(out.Stdout, model.Dump(width, height))
 		return nil
 	}
-	program := tea.NewProgram(model, tea.WithAltScreen())
+	program := tea.NewProgram(model, tea.WithAltScreen(), tea.WithMouseCellMotion())
+	if _, err := program.Run(); err != nil {
+		return out.Wrap(out.ExitSoftware, "TUI_FAILED", err, "全屏界面启动失败：%v", err)
+	}
+	return nil
+}
+
+// runInteractiveTUI 启动交互式全屏界面（供 tui 子命令与无参数入口复用）。
+func runInteractiveTUI(week int, term, startDate string, welcome bool) error {
+	model := tui.New(tui.Options{
+		Paths:     app.Paths,
+		Config:    app.Config,
+		Week:      week,
+		Term:      term,
+		StartDate: startDate,
+		Welcome:   welcome,
+	})
+	program := tea.NewProgram(model, tea.WithAltScreen(), tea.WithMouseCellMotion())
 	if _, err := program.Run(); err != nil {
 		return out.Wrap(out.ExitSoftware, "TUI_FAILED", err, "全屏界面启动失败：%v", err)
 	}

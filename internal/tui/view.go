@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
 	"github.com/mattn/go-runewidth"
 
 	"njust-cli/internal/model"
@@ -17,124 +16,6 @@ import (
 	"njust-cli/internal/ui"
 	"njust-cli/internal/week"
 )
-
-var (
-	titleStyle   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("205"))
-	dimStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("244"))
-	activeTab    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("230")).Background(lipgloss.Color("63")).Padding(0, 1)
-	inactiveTab  = lipgloss.NewStyle().Foreground(lipgloss.Color("245")).Padding(0, 1)
-	errStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("203"))
-	okStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("114"))
-	dividerStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("238"))
-)
-
-// View 实现 tea.Model。
-func (m *Model) View() string {
-	if m.welcome {
-		return m.welcomeView()
-	}
-	header := m.headerView()
-	tabs := m.tabsView()
-	divider := dividerStyle.Render(strings.Repeat("─", maxInt(10, m.width)))
-
-	lines := m.pageLines()
-	if m.pendingSingle != "" {
-		lines = []string{
-			"",
-			"  账号已在其他设备登录（单处登录限制）。",
-			"",
-			"  按 y 继续登录（会踢掉其他设备），按 n 取消。",
-		}
-	} else if m.login != nil {
-		lines = m.loginViewLines()
-		m.offset = 0
-	}
-	content := m.renderContent(lines)
-	footer := m.footerView()
-	return strings.Join([]string{header, tabs, divider, content, divider, footer}, "\n")
-}
-
-func (m *Model) headerView() string {
-	student := "未登录"
-	term := "未设置学期"
-	if m.opts.Config != nil {
-		if m.opts.Config.StudentID != "" {
-			student = m.opts.Config.StudentID
-		}
-		if m.opts.Config.Term != "" && m.term() == "" {
-			term = m.opts.Config.Term
-		}
-	}
-	if t := m.term(); t != "" {
-		term = t
-	}
-	weekPart := ""
-	if m.startKnown {
-		weekPart = fmt.Sprintf("  第 %d 周", m.week)
-	}
-	left := titleStyle.Render("njust-cli") + dimStyle.Render("  南理工学生课表")
-	right := fmt.Sprintf("学号 %s · %s%s", student, term, weekPart)
-	if runewidth.StringWidth(right) > m.width-24 {
-		right = "学号 " + student
-	}
-	gap := m.width - runewidth.StringWidth(stripANSI(left)) - runewidth.StringWidth(right)
-	if gap < 1 {
-		gap = 1
-	}
-	status := strings.Repeat(" ", gap) + right
-	return left + status + "\n" + dimStyle.Render("tab/1-8 切换页面 · j/k 滚动 · [ ] 换周 · s 同步 · l 登录 · e 导出ICS · p 分享码 · q 退出")
-}
-
-func (m *Model) tabsView() string {
-	var parts []string
-	for i, title := range pageTitles {
-		if Page(i) == m.page {
-			parts = append(parts, activeTab.Render(fmt.Sprintf("%d %s", i+1, title)))
-		} else {
-			parts = append(parts, inactiveTab.Render(fmt.Sprintf("%d %s", i+1, title)))
-		}
-	}
-	return truncateLine(strings.Join(parts, ""), m.width)
-}
-
-func (m *Model) footerView() string {
-	var status string
-	switch {
-	case m.errText != "":
-		status = errStyle.Render("✗ " + m.errText)
-	case m.syncing:
-		status = dimStyle.Render("同步中…")
-	case m.status != "":
-		status = okStyle.Render(m.status)
-	default:
-		status = dimStyle.Render("就绪")
-	}
-	plain := dimStyle.Render("提示：首次使用先按 l 登录；没有校园网时可先运行 njust-cli schedule import 导入课表")
-	return status + "\n" + plain
-}
-
-func (m *Model) renderContent(lines []string) string {
-	h := m.contentHeight()
-	if m.offset > len(lines)-1 {
-		m.offset = maxInt(0, len(lines)-h)
-	}
-	if m.offset < 0 {
-		m.offset = 0
-	}
-	end := m.offset + h
-	if end > len(lines) {
-		end = len(lines)
-	}
-	var b strings.Builder
-	for i := 0; i < h; i++ {
-		if m.offset+i < len(lines) {
-			b.WriteString(" ")
-			b.WriteString(truncateLine(lines[m.offset+i], m.width-2))
-		}
-		b.WriteString("\n")
-	}
-	return strings.TrimRight(b.String(), "\n")
-}
 
 func (m *Model) pageLines() []string {
 	switch m.page {

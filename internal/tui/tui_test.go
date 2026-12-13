@@ -7,6 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"njust-cli/internal/history"
 	"njust-cli/internal/model"
 	"njust-cli/internal/parse"
 	"njust-cli/internal/schedule"
@@ -134,5 +135,66 @@ func TestSyncDoneMessage(t *testing.T) {
 	}
 	if !strings.Contains(m.status, "已同步") {
 		t.Fatalf("status = %q", m.status)
+	}
+}
+
+func TestHelpOverlay(t *testing.T) {
+	m := newTestModel(t)
+	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("?")})
+	m = updated.(*Model)
+	if !m.helpOverlay {
+		t.Fatal("? 应打开帮助浮层")
+	}
+	frame := m.Dump(110, 30)
+	for _, want := range []string{"快捷键", "g/G", "? 或 esc 返回"} {
+		if !strings.Contains(frame, want) {
+			t.Fatalf("help overlay missing %q:\n%s", want, frame)
+		}
+	}
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m = updated.(*Model)
+	if m.helpOverlay {
+		t.Fatal("esc 应关闭帮助浮层")
+	}
+}
+
+func TestJumpAndMouseScroll(t *testing.T) {
+	m := newTestModel(t)
+	m.SetPage("courses")
+	m.height = 14
+	m.offset = 0
+	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("G")})
+	m = updated.(*Model)
+	if m.offset == 0 {
+		t.Fatal("G 应滚到底部")
+	}
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("g")})
+	m = updated.(*Model)
+	if m.offset != 0 {
+		t.Fatalf("g 应回到顶部，offset=%d", m.offset)
+	}
+	updated, _ = m.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonWheelDown})
+	m = updated.(*Model)
+	if m.offset == 0 {
+		t.Fatal("鼠标滚轮应向下滚动")
+	}
+}
+
+func TestBoxedLayoutAndLogo(t *testing.T) {
+	m := newTestModel(t)
+	frame := m.Dump(110, 30)
+	for _, want := range []string{"╭", "╰", "│", "◆ njust-cli", "1 课表"} {
+		if !strings.Contains(frame, want) {
+			t.Fatalf("layout missing %q:\n%s", want, frame)
+		}
+	}
+	m.welcome = true
+	m.historyLoading = false
+	m.historyEvents = []history.Event{{Year: 1956, Title: "任新民等向军委建议研制火箭武器"}}
+	welcome := m.Dump(110, 30)
+	for _, want := range []string{"██", "校史上的今天", "1956年", "按任意键进入"} {
+		if !strings.Contains(welcome, want) {
+			t.Fatalf("welcome missing %q:\n%s", want, welcome)
+		}
 	}
 }
