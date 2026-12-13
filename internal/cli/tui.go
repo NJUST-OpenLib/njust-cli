@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"njust-cli/internal/out"
+	"njust-cli/internal/session"
 	"njust-cli/internal/tui"
 )
 
@@ -51,6 +52,7 @@ func runTUI(cmd *cobra.Command, args []string) error {
 		Term:      term,
 		StartDate: startDate,
 		Welcome:   forceWelcome || (!dump && !noWelcome),
+		FirstRun:  !dump && firstRunNeeded(),
 	})
 	if dump {
 		if forceWelcome {
@@ -80,10 +82,23 @@ func runInteractiveTUI(week int, term, startDate string, welcome bool) error {
 		Term:      term,
 		StartDate: startDate,
 		Welcome:   welcome,
+		FirstRun:  firstRunNeeded(),
 	})
 	program := tea.NewProgram(model, tea.WithAltScreen(), tea.WithMouseCellMotion())
 	if _, err := program.Run(); err != nil {
 		return out.Wrap(out.ExitSoftware, "TUI_FAILED", err, "全屏界面启动失败：%v", err)
 	}
 	return nil
+}
+
+// firstRunNeeded 判断是否首次使用：没有本地登录会话，也没有已保存学号。
+func firstRunNeeded() bool {
+	if app.Config != nil && app.Config.StudentID != "" {
+		return false
+	}
+	if app.Paths == nil {
+		return true
+	}
+	sess, err := session.Load(app.Paths.SessionPath())
+	return err != nil || len(sess.Cookies) == 0
 }

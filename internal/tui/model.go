@@ -10,6 +10,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/charmbracelet/bubbles/textinput"
 	"njust-cli/internal/auth"
 	"njust-cli/internal/history"
 	"njust-cli/internal/jwc"
@@ -43,6 +44,7 @@ type Options struct {
 	Config    *store.Config
 	Week      int
 	Welcome   bool   // 启动时显示欢迎页（含校史）
+	FirstRun  bool   // 首次使用：欢迎页后进入登录/同步向导
 	Term      string // 指定学期缓存；为空时优先配置里的学期
 	StartDate string // 第 1 周周一，覆盖本地配置
 }
@@ -87,6 +89,13 @@ type Model struct {
 	historyEvents  []history.Event
 	historyLoading bool
 	historyErr     string
+
+	// 首次使用向导（1 登录 / 2 同步 / 3 完成）。
+	wizard int
+	// 底部命令栏。
+	cmdInput textinput.Model
+	cmdFocus bool
+	cmdSel   int
 }
 
 // New 创建 TUI 模型并载入本地缓存。
@@ -99,6 +108,10 @@ func New(opts Options) *Model {
 	}
 	m.welcome = opts.Welcome
 	m.historyLoading = opts.Welcome
+	m.cmdInput = newCommandInput()
+	if opts.FirstRun {
+		m.wizard = 1
+	}
 	m.reload()
 	return m
 }
@@ -107,6 +120,10 @@ func New(opts Options) *Model {
 func (m *Model) Init() tea.Cmd {
 	if m.welcome {
 		return m.fetchHistory()
+	}
+	if m.wizard == 1 && m.login == nil {
+		_, cmd := m.startLogin()
+		return cmd
 	}
 	return nil
 }
@@ -301,6 +318,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.prompt != nil {
 			return m.updatePrompt(msg)
 		}
+		if m.wizard > 0 {
+			return m.updateWizard(msg)
+		}
+		if m.cmdFocus {
+			return m.updateCommand(msg)
+		}
 		return m.handleKey(msg)
 	}
 	return m, nil
@@ -357,6 +380,12 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.helpOverlay = true
 		m.offset = 0
 		return m, nil
+	case "/", ":":
+		prefill := ""
+		if msg.String() == "/" {
+			prefill = "/"
+		}
+		return m.focusCommand(prefill)
 	case "g":
 		m.offset = 0
 	case "G":
@@ -423,7 +452,7 @@ func maxInt(a, b int) int {
 }
 
 func (m *Model) contentHeight() int {
-	h := m.height - 7 // 标题(2) + 页签(1) + 2 条分隔线 + 页脚(2)
+	h := m.height - 8 // 标题(2) + 页签(1) + 边框(2) + 页脚(3)
 	if h < 5 {
 		h = 5
 	}
@@ -512,6 +541,9 @@ func (m *Model) handleSyncDone(msg syncDoneMsg) (tea.Model, tea.Cmd) {
 		m.errText = syncErrorText(msg.err)
 		m.status = ""
 		return m, nil
+	}
+	if m.wizard == 2 {
+		m.wizard = 3
 	}
 	if msg.schedule != nil {
 		m.schedule = msg.schedule

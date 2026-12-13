@@ -63,6 +63,9 @@ func (m *Model) updateWelcome(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	default:
 		m.welcome = false
 		m.offset = 0
+		if m.wizard == 1 && m.login == nil {
+			return m.startLogin()
+		}
 		return m, nil
 	}
 }

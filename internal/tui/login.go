@@ -232,6 +232,9 @@ func (m *Model) completeLogin(result *auth.Result) (tea.Model, tea.Cmd) {
 	m.login = nil
 	m.authClient = nil
 	m.errText = ""
+	if m.wizard == 1 {
+		m.wizard = 2
+	}
 	m.status = "✓ 登录成功：" + result.StudentID + "，正在同步…"
 	_, cmd := m.startSync()
 	return m, cmd

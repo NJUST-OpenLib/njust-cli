@@ -12,6 +12,9 @@ func (m *Model) View() string {
 	if m.welcome {
 		return m.welcomeView()
 	}
+	if m.wizard > 0 {
+		return m.wizardView()
+	}
 	header := m.headerView()
 	tabs := m.tabsView()
 
@@ -124,9 +127,9 @@ func (m *Model) footerView() string {
 	right := m.positionText()
 	leftWidth := m.width - runewidthWidth(right) - 2
 	line1 := barStyle.Render(padRight(" "+stripANSI(status), leftWidth) + " " + right)
-	hint := m.contextHints()
-	line2 := dimStyle.Render(truncateLine(hint, m.width))
-	return line1 + "\n" + line2
+	line2 := truncateLine(m.commandLine(m.width), m.width)
+	line3 := truncateLine(m.suggestionLine(), m.width)
+	return line1 + "\n" + line2 + "\n" + line3
 }
 
 func (m *Model) positionText() string {
