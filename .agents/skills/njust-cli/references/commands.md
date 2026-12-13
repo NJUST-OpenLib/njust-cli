@@ -86,8 +86,8 @@ printf '%s' "$NJUST_PASSWORD" | njust-cli login --student-id 92310xxxx --passwor
 |---|---|---|
 | `webvpn url <校内地址>` | 离线生成 WebVPN 包装地址 | |
 | `webvpn test` | 用本地登录态换票并访问教务 | |
-| `njust-cli`（无参数） | 交互终端默认进入 TUI | |
+| `njust-cli`（无参数） | 交互终端默认进入 TUI；首次使用走登录→同步→课表向导 | |
 | `tui` | 全屏界面 | `--week`、`--term`、`--start-date`、`--no-welcome`、`--welcome`（配合 `--dump` 预览欢迎页）、`--dump`、`--page`、`--width`、`--height` |
 | `capabilities --json` | 命令清单（给 Agent/脚本发现用） | |
 
-`tui --dump` 页面：`week/courses/scores/exams/report/query/life/help`；无 TTY 时不要启动交互式 TUI。交互键：`?` 帮助、`g/G` 跳顶/底、鼠标滚轮、`w` 欢迎页、`q` 退出。
+`tui --dump` 页面：`week/courses/scores/exams/report/query/life/help`；无 TTY 时不要启动交互式 TUI。交互键：`?` 帮助、`g/G` 跳顶/底、鼠标滚轮、`w` 欢迎页、`q` 退出。底部命令栏：按 `/` 聚焦，支持 `/login` `/sync` `/week N` `/scores` `/teacher 姓名` `/history` 等，Tab 补全。

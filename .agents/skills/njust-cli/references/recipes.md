@@ -140,6 +140,8 @@ njust-cli tui --dump --page scores --width 120 --height 30
 njust-cli tui --dump --welcome --width 100 --height 28   # 预览欢迎页/校史卡片
 ```
 
+首次使用会走「登录 → 同步 → 查看课表」向导。主界面按 `/` 聚焦底部命令栏，例如 `/week 8`、`/scores`、`/teacher 谢云云`、`/history`，支持 Tab 补全和中文短句（课表/成绩/考试/报告/登录/同步/导师/校史）。
+
 Agent/CI 无 TTY：只用 `--dump`，不要启动交互界面。页面：`week/courses/scores/exams/report/query/life/help`。交互键：`?` 帮助浮层、`g/G` 跳顶/底、鼠标滚轮滚动、`w` 欢迎页。
 
 ## 12. 网络/WebVPN 自检
